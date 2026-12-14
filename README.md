@@ -48,4 +48,4 @@ AquaShield AI is an academic project. Its predictions are indicative assessments
 
 **Kashish Arora**
 
-B.Tech, Computer Science and Engineering
+B.Tech, Computer Science and Engineering. 
