@@ -1,319 +1,133 @@
-# AquaShield AI — Flood Risk Model: Training Notes
+# AquaShield AI — Model Training Notes
 
-**Model:** Logistic Regression (multiclass)
-**Predicts:** Low / Medium / High risk of flooding of a particular area
-**Dataset:** IMD rainfall records, 1901–2015
-**Final model:** `aquashield_flood_model.joblib`
+**Model:** one multiclass Logistic Regression per stage (after June+July, after June–August)
+**Predicts:** how wet a monsoon season will turn out for an IMD region: **Low / Medium / High**
+**Data:** IMD sub-division rainfall, 1901–2015
+**Final model:** `backend/aquashield_flood_model.joblib` (made by `training/train_model.py`)
+**Test results:** `backend/evaluation.json`
 
-## 1. Dataset
+> **Scope.** Low / Medium / High are rainfall-anomaly bands (how wet the season is versus the region's
+> own history). They are **not** validated against recorded flood events.
 
-**Source:** India Meteorological Department (IMD)
-**File:** `data/rainfall_india_1901_2015.csv`
+## 1. What changed from version 1, and why
 
-* 4,116 rows from 36 Indian subdivisions
-* 1901–2015
-* Rainfall measured in mm
-* 134 missing values
-* 4,106 rows remained after removing missing Jun-Sep values
-* No negative/impossible rainfall values found
+Version 1 used the four monthly rainfall values (+ region) to predict a label that was itself computed
+from the June–September total. A label that is a formula of the inputs can be recovered without any
+learning. Checked on this dataset:
 
-The raw dataset contains rainfall but **no flood-risk label**, so we created one.
+| Approach | Accuracy |
+|---|---|
+| Recompute the label from the four months (no ML) | **100%** |
+| Logistic Regression on the season z-score alone | **99.6%** |
+| Version 1 setup (months + region one-hot, random split) | 73.6% (reported 77% originally) |
 
-### Label Creation
+So version 1's ~77% measured how poorly a linear model imitates a formula, not predictive skill. Excluding
+the `Jun-Sep` column did not help, because JUN+JUL+AUG+SEP is the same number.
 
-We used June–September (monsoon) rainfall.
+**Fix:** when the season is complete the class is **computed directly** (no model needed). The ML task
+is now a genuine prediction problem: **forecast the full-season class from the early months only**,
+before the rest of the rain has fallen.
 
-For each subdivision:
+## 2. Dataset
 
-1. Calculate historical mean Jun-Sep rainfall.
-2. Calculate standard deviation.
-3. Calculate each year's rainfall z-score.
-4. Convert the z-score into a risk category.
+**Source:** India Meteorological Department (IMD), via Kaggle "Rainfall in India"
+**File:** `rainfall in india 1901-2015.csv`
 
-| Z-score    | Risk   |
-| ---------- | ------ |
-| `< 0`      | Low    |
-| `0 to < 1` | Medium |
-| `>= 1`     | High   |
+* 4,116 rows, 36 subdivisions, 1901–2015, rainfall in mm
+* Rows with a missing June–September value were dropped: **4,106** rows used
+* No negative or impossible rainfall values
 
-Class distribution:
+## 3. Label
 
-**Low 51.9% / Medium 32.4% / High 15.7%**
+For each region and year: `z = (JUN+JUL+AUG+SEP − region mean) / region std`.
 
-The label is **region-relative** because rainfall levels differ greatly between regions.
+* `z < 0` → **Low**
+* `0 ≤ z < 1` → **Medium**
+* `z ≥ 1` → **High**
 
-**Important:** These are rainfall-based risk labels, not confirmed historical flood-event labels.
+Over 1901–2015 this gives roughly 52% Low, 32% Medium, 16% High. The thresholds are a design choice
+(roughly "below average / above average / well above average"), not a flood definition.
 
-## 2. Features and Target
+## 4. Early-season outlook (the ML model)
 
-**Target:** `flood_risk`
+| Stage | Months the model sees | Target |
+|---|---|---|
+| 1 | June | class of the full Jun–Sep season |
+| 2 | June, July | same |
+| 3 | June, July, August | same |
 
-Values: `Low`, `Medium`, `High`
+**Features:** each known month's rainfall as a z-score against that region's own history for that
+month, plus the average of those z-scores. Region-relative features make one model work across all 36
+regions without a 36-column one-hot.
 
-**40 features:**
+**Evaluation (no look-ahead):**
+* Temporal split: train 1901–1985, validate 1986–2000, **test 2001–2015** (539 region-years).
+* Region means/stds used for features and labels come from the **training years only** during
+  evaluation. The deployed model is refit on all years.
+* Class weighting (none vs balanced) was chosen on the validation years, not on the test set:
+  balanced for stages 1–2, none for stage 3.
+* Baselines: always predict the most common class, and a **no-learning rule** that bands the average
+  anomaly of the months so far.
 
-* `JUN`, `JUL`, `AUG`, `SEP`
-* 36 one-hot encoded subdivision columns
+## 5. Results (test years 2001–2015)
 
-The four rainfall months were kept separately so the model can learn rainfall patterns, not only the total.
+The test period was drier than history: **62.7% Low, 22.8% Medium, 14.5% High**, so "always Low"
+already scores **62.7%**. Accuracy alone is therefore a weak yardstick; macro-F1 and recall on High
+(the class that matters most) are reported too.
 
-### Excluded Features
+| Months known | Model accuracy | Model macro-F1 | Model High recall | Rule accuracy | Rule macro-F1 | Rule High recall |
+|---|---|---|---|---|---|---|
+| Jun | 52.7% | 0.432 | 57.7% | 54.9% | 0.456 | 44.9% |
+| Jun–Jul | 67.0% | 0.586 | 70.5% | 67.7% | 0.571 | 41.0% |
+| Jun–Aug | 79.2% | 0.723 | 60.3% | 75.1% | 0.653 | 35.9% |
 
-`Jun-Sep`, `rain_zscore`, `sub_mean`, and `sub_std` were excluded because they were used to create the target.
+Confusion matrix, Jun–Aug stage (rows = actual, columns = predicted: Low, Medium, High):
 
-Including them would cause **data leakage**.
-
-`YEAR` was also excluded because it was not useful for this model.
-
-## 3. Train/Test Split
-
-Used an **80/20 split**:
-
-* Training: 3,284 rows(80%)
-* Testing: 822 rows(20%)
-
-```python
-train_test_split(
-    X, y,
-    test_size=0.2,
-    stratify=y,
-    random_state=42
-)
+```
+Low     [304  34   0]
+Medium  [ 37  76  10]
+High    [  3  28  47]
 ```
 
-`stratify=y` keeps the class proportions similar in training and testing.
+### How to read it
+* **June alone has no skill.** It is below the 62.7% always-Low baseline and no better than the rule, so
+  the API rejects June-only input rather than pretending to forecast.
+* **Jun–Jul:** accuracy is only on par with the simple rule, but the model catches **70.5%** of High
+  seasons versus **41.0%** for the rule, at the price of more false alarms.
+* **Jun–Aug:** the model beats the rule on every metric (79.2% vs 75.1% accuracy, 0.72 vs 0.65 macro-F1,
+  60% vs 36% High recall). It never confuses Low with High in the matrix above (3 High→Low misses,
+  0 Low→High), though that is partly because the classes are ordered by rainfall.
+* Skill rises as more of the season is observed, as expected: the unseen part of the season shrinks.
 
-## 4. Feature Scaling
+## 6. Limitations
 
-Feature scaling converts features to a similar numerical range so Logistic Regression can learn weights effectively without larger-valued features dominating.
+* **Labels are rainfall-based, not floods.** Real floods depend on terrain, drainage, soil moisture,
+  dams and urbanisation. The model says nothing about specific locations inside a region.
+* **One split, small test set.** 539 rows from 15 years, strongly correlated across neighbouring
+  regions. No confidence intervals, so small differences (for example Jun–Jul accuracy 67.0% vs 67.7%)
+  are not meaningful.
+* **Test period is not representative of the whole record** (drier than 1901–2000), which shifts the
+  baseline.
+* **Data-source mismatch:** trained on IMD gauge-based sub-division totals; the live app feeds it
+  Open-Meteo reanalysis rainfall for one point, which can differ from the IMD average for the region.
+* The z-score thresholds (0 and 1) are arbitrary.
+* Only a linear model was tried. Gradient boosting or extra features (for example ENSO or monsoon-onset
+  indices) are untested.
 
-StandardScaler standardizes using the training data’s mean and standard deviation; transform() applies those same values to test data to prevent data leakage.
+## 7. Next step: real flood labels
 
-Logistic Regression is sensitive to feature scale.
+The honest way to claim "flood risk" is to test whether these rainfall bands predict **recorded floods**.
+A suitable source is the **India Flood Inventory (IFI-Impacts)**, 1967–2023 (Zenodo,
+DOI 10.5281/zenodo.4742142): match events to IMD subdivisions, label each region-year by whether a flood
+was recorded in June–September, and compare the rainfall bands against that label with the same temporal
+split.
 
-Only these columns were standardized:
+## 8. Reproduce
 
-`JUN`, `JUL`, `AUG`, `SEP`
-
-using `StandardScaler`.
-
-```python
-scaler.fit_transform(X_train)
-scaler.transform(X_test)
+```bash
+python training/train_model.py --csv "path/to/rainfall in india 1901-2015.csv"
 ```
 
-`fit_transform()` was used only on training data so the scaler learns its statistics from training data.
-
-`transform()` was then used on test data with the same statistics.
-
-This prevents data leakage.
-
-## 5. Model
-
-Logistic Regression was chosen as a simple, interpretable first model for multiclass classification.
-
-Initial model:
-
-```python
-LogisticRegression(
-    max_iter=1000,
-    random_state=42
-)
-```
-
-## 6. Evaluation
-
-A model that always predicts Low would achieve **51.9% accuracy** because Low is the majority class.
-
-### v1 — Unweighted Logistic Regression
-
-**Accuracy: 74.6%**
-
-| Class  | Precision | Recall |
-| ------ | --------: | -----: |
-| Low    |      0.80 |   0.96 |
-| Medium |      0.61 |   0.59 |
-| High   |      0.86 |   0.38 |
-
-**Problem:** High recall was only **38%**. The model missed many actual High-risk years.
-
-### v2 — `class_weight="balanced"` (an earlier tuning step of this same model)
-
-**Accuracy: 75.8%**
-
-High:
-
-* Precision: **0.65**
-* Recall: **0.88**
-
-This greatly improved High recall but caused too many High predictions, reducing precision.
-
-### v3 — Partial Class Weighting — FINAL
-
-We used 50% of the balancing adjustment.
-
-Weights:
-
-```text
-Low     = 0.82
-Medium  = 1.01
-High    = 1.56
-```
-
-**Accuracy: 77.3%**
-
-| Class  | Precision | Recall |   F1 |
-| ------ | --------: | -----: | ---: |
-| Low    |      0.82 |   0.92 | 0.87 |
-| Medium |      0.69 |   0.54 | 0.61 |
-| High   |      0.75 |   0.75 | 0.75 |
-
-Confusion matrix:
-
-| Actual | Pred Low | Pred Medium | Pred High |
-| ------ | -------: | ----------: | --------: |
-| Low    |      394 |          33 |         0 |
-| Medium |       89 |         144 |        33 |
-| High   |        0 |          32 |        97 |
-
-The model never confused **Low directly with High**. Errors occurred between adjacent classes.
-
-## 7. Problems Faced and Fixes
-
-### Problem 1 — Class Imbalance
-
-Only about 16% of examples were High.(less examples of high)
-
-The unweighted model therefore learned the common classes better and had poor High recall.
-
-**Fix:** Class weighting.
-
-`class_weight="balanced"` improved High recall from **38% → 88%**, but overcorrected and reduced High precision to 65%.
-
-**Final fix:** Partial 50% class weighting.
-we told the model that it would loose alot of points if it gave a high prediction wrong becuase of which it started staying accurate with all the 3 classes
-
-This produced the best balance:
-
-**77.3% accuracy and 75% High precision/recall.**
-
-### Problem 2 — Fuzzy Medium/High Boundary
-
-The label uses:
-z-score:
-```text
-z < 1.0  → Medium
-z >= 1.0 → High
-```
-
-Therefore:
-
-```text
-z = 0.99 → Medium
-z = 1.01 → High
-```
-0.99 and 1.01 have very less diff but they come under different classes of the z-score. 
-can produce different labels for almost identical rainfall.
-
-This makes some Medium/High errors unavoidable because the target itself has a hard boundary.
-
-**Status:** Not fixed; recorded as a known limitation.
-
-## 8. Model Packaging
-
-Final model:
-
-`aquashield_flood_model.joblib`
-
-It contains:
-
-* Trained Logistic Regression model
-* Fitted StandardScaler
-* Exact 40 feature columns/order
-* Rainfall columns
-* 36 subdivisions
-* Output classes
-
-`predict.py` provides:
-
-```python
-predict_flood_risk(
-    subdivision,
-    jun,
-    jul,
-    aug,
-    sep
-)
-```
-
-It returns the predicted risk and class probabilities.
-
-## 9. Flask Backend
-
-`backend/app.py` provides a `/predict` endpoint.
-
-The backend:
-
-1. Receives subdivision and rainfall.
-2. Builds the required features.
-3. Applies the saved scaler.
-4. Runs the model.
-5. Returns risk and probabilities.
-
-The API was tested locally using `curl`.
-
-## 10. Current Status
-
-### Completed
-
-* IMD dataset obtained and cleaned
-* Risk labels created
-* Features prepared
-* Train/test split
-* Scaling
-* Logistic Regression training
-* Class imbalance analysis
-* Final class weighting
-* Model evaluation
-* Model packaging
-* Flask `/predict` API
-* Local API testing
-
-* Frontend → backend connection
-* Location → IMD subdivision mapping
-* Live monsoon rainfall (Jun–Sep monthly totals) fed to the model automatically
-
-### Not Yet Completed
-
-* Backend deployment
-
-## 11. Limitations
-
-* Labels are rainfall-based, not confirmed flood events.
-* Training data ends in 2015.
-* Live rainfall comes from Open-Meteo (a reanalysis/forecast blend, not rain gauges), not IMD records.
-* Only four rainfall features + region are used.
-* No elevation, drainage, soil, river-level, or infrastructure data.
-* Coverage is limited to 36 IMD subdivisions.
-* Medium/High boundary remains a limitation.
-
-## 12. Next Steps
-
-1. Deploy the Flask backend.
-2. Later, consider actual historical flood-event labels.
-3. Optionally test more advanced models and softer risk boundaries.
-
-## Final Model
-
-```text
-Dataset:          IMD rainfall, 1901–2015
-Features:         JUN + JUL + AUG + SEP + region
-Target:           Low / Medium / High
-Algorithm:        Logistic Regression
-Class weighting:  Partial (50% blend)
-Accuracy:         77.3%
-High precision:   75%
-High recall:      75%
-```
-
-**Current state:** The model is trained, packaged, and integrated with the Flask backend and the frontend (location search → IMD region → monsoon rainfall → risk).
+Requires the packages in `backend/requirements.txt` (scikit-learn 1.8.0 pinned so the saved model loads).
+Fixed random seed 42; the script prints validation scores and test metrics and rewrites
+`backend/aquashield_flood_model.joblib` and `backend/evaluation.json`.
