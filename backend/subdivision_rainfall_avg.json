@@ -1,0 +1,218 @@
+{
+  "ANDAMAN & NICOBAR ISLANDS": {
+    "JUN": 471.6,
+    "JUL": 400.0,
+    "AUG": 400.0,
+    "SEP": 439.5
+  },
+  "ARUNACHAL PRADESH": {
+    "JUN": 647.4,
+    "JUL": 694.5,
+    "AUG": 495.2,
+    "SEP": 432.1
+  },
+  "ASSAM & MEGHALAYA": {
+    "JUN": 510.2,
+    "JUL": 495.1,
+    "AUG": 404.6,
+    "SEP": 310.7
+  },
+  "BIHAR": {
+    "JUN": 174.3,
+    "JUL": 324.4,
+    "AUG": 299.6,
+    "SEP": 217.4
+  },
+  "CHHATTISGARH": {
+    "JUN": 198.3,
+    "JUL": 398.6,
+    "AUG": 389.9,
+    "SEP": 217.8
+  },
+  "COASTAL ANDHRA PRADESH": {
+    "JUN": 123.7,
+    "JUL": 173.8,
+    "AUG": 175.9,
+    "SEP": 181.7
+  },
+  "COASTAL KARNATAKA": {
+    "JUN": 841.3,
+    "JUL": 1127.0,
+    "AUG": 713.6,
+    "SEP": 299.7
+  },
+  "EAST MADHYA PRADESH": {
+    "JUN": 141.0,
+    "JUL": 371.4,
+    "AUG": 369.4,
+    "SEP": 194.2
+  },
+  "EAST RAJASTHAN": {
+    "JUN": 63.4,
+    "JUL": 223.3,
+    "AUG": 218.3,
+    "SEP": 98.0
+  },
+  "EAST UTTAR PRADESH": {
+    "JUN": 110.7,
+    "JUL": 290.6,
+    "AUG": 275.6,
+    "SEP": 184.6
+  },
+  "GANGETIC WEST BENGAL": {
+    "JUN": 247.2,
+    "JUL": 326.4,
+    "AUG": 311.4,
+    "SEP": 245.7
+  },
+  "GUJARAT REGION": {
+    "JUN": 121.3,
+    "JUL": 348.9,
+    "AUG": 259.2,
+    "SEP": 148.8
+  },
+  "HARYANA DELHI & CHANDIGARH": {
+    "JUN": 48.6,
+    "JUL": 150.0,
+    "AUG": 150.8,
+    "SEP": 88.3
+  },
+  "HIMACHAL PRADESH": {
+    "JUN": 91.2,
+    "JUL": 280.3,
+    "AUG": 273.9,
+    "SEP": 130.2
+  },
+  "JAMMU & KASHMIR": {
+    "JUN": 64.2,
+    "JUL": 179.8,
+    "AUG": 181.0,
+    "SEP": 89.3
+  },
+  "JHARKHAND": {
+    "JUN": 194.6,
+    "JUL": 337.0,
+    "AUG": 325.5,
+    "SEP": 227.4
+  },
+  "KERALA": {
+    "JUN": 654.3,
+    "JUL": 701.0,
+    "AUG": 422.0,
+    "SEP": 245.6
+  },
+  "KONKAN & GOA": {
+    "JUN": 688.6,
+    "JUL": 1073.0,
+    "AUG": 682.8,
+    "SEP": 349.8
+  },
+  "LAKSHADWEEP": {
+    "JUN": 327.6,
+    "JUL": 281.9,
+    "AUG": 208.0,
+    "SEP": 163.2
+  },
+  "MADHYA MAHARASHTRA": {
+    "JUN": 147.4,
+    "JUL": 249.0,
+    "AUG": 184.4,
+    "SEP": 157.2
+  },
+  "MATATHWADA": {
+    "JUN": 137.0,
+    "JUL": 180.6,
+    "AUG": 166.5,
+    "SEP": 178.5
+  },
+  "NAGA MANI MIZO TRIPURA": {
+    "JUN": 445.6,
+    "JUL": 438.7,
+    "AUG": 411.3,
+    "SEP": 314.4
+  },
+  "NORTH INTERIOR KARNATAKA": {
+    "JUN": 101.0,
+    "JUL": 138.5,
+    "AUG": 119.5,
+    "SEP": 142.9
+  },
+  "ORISSA": {
+    "JUN": 210.9,
+    "JUL": 351.2,
+    "AUG": 355.4,
+    "SEP": 241.4
+  },
+  "PUNJAB": {
+    "JUN": 46.5,
+    "JUL": 169.0,
+    "AUG": 158.2,
+    "SEP": 86.8
+  },
+  "RAYALSEEMA": {
+    "JUN": 64.7,
+    "JUL": 96.1,
+    "AUG": 107.5,
+    "SEP": 131.7
+  },
+  "SAURASHTRA & KUTCH": {
+    "JUN": 74.4,
+    "JUL": 195.0,
+    "AUG": 118.8,
+    "SEP": 75.4
+  },
+  "SOUTH INTERIOR KARNATAKA": {
+    "JUN": 141.4,
+    "JUL": 231.4,
+    "AUG": 174.2,
+    "SEP": 137.3
+  },
+  "SUB HIMALAYAN WEST BENGAL & SIKKIM": {
+    "JUN": 537.9,
+    "JUL": 646.4,
+    "AUG": 520.8,
+    "SEP": 421.3
+  },
+  "TAMIL NADU": {
+    "JUN": 52.1,
+    "JUL": 71.3,
+    "AUG": 95.9,
+    "SEP": 111.6
+  },
+  "TELANGANA": {
+    "JUN": 142.1,
+    "JUL": 247.5,
+    "AUG": 215.1,
+    "SEP": 175.5
+  },
+  "UTTARAKHAND": {
+    "JUN": 162.6,
+    "JUL": 390.7,
+    "AUG": 382.0,
+    "SEP": 196.1
+  },
+  "VIDARBHA": {
+    "JUN": 173.6,
+    "JUL": 329.4,
+    "AUG": 285.9,
+    "SEP": 175.4
+  },
+  "WEST MADHYA PRADESH": {
+    "JUN": 111.8,
+    "JUL": 303.0,
+    "AUG": 288.1,
+    "SEP": 161.2
+  },
+  "WEST RAJASTHAN": {
+    "JUN": 28.6,
+    "JUL": 95.2,
+    "AUG": 94.6,
+    "SEP": 40.3
+  },
+  "WEST UTTAR PRADESH": {
+    "JUN": 77.6,
+    "JUL": 246.5,
+    "AUG": 251.3,
+    "SEP": 146.3
+  }
+}
