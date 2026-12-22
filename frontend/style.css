@@ -61,14 +61,32 @@ body{
   background:rgba(200,220,255,0.55);
   opacity:0;
   pointer-events:none;
-  animation: flash 11s ease-in-out infinite;
 }
+.lightning.strike{ animation: flash 0.9s ease-out; }
 @keyframes flash{
-  0%, 96%, 100%{ opacity:0; }
-  97%{ opacity:0.5; }
-  97.6%{ opacity:0.05; }
-  98.2%{ opacity:0.35; }
-  99%{ opacity:0; }
+  0%{ opacity:0.45; }
+  20%{ opacity:0.05; }
+  35%{ opacity:0.3; }
+  100%{ opacity:0; }
+}
+
+/* ---------- STORM SOUND BUTTON ---------- */
+.sound-btn{
+  position:fixed;
+  left:16px;
+  top:calc(16px + env(safe-area-inset-top, 0px));
+  z-index:2000;
+  padding:10px 16px;
+  border:1px solid var(--amber);
+  border-radius:999px;
+  background:var(--navy);
+  color:var(--mist);
+  font:500 15px 'Inter', sans-serif;
+  cursor:pointer;
+}
+body.ai-open .sound-btn{ z-index:1; }
+@media (max-width:640px){
+  .sound-btn{ top:56px; }
 }
 
 .rain{
